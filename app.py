@@ -15,6 +15,33 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
+def load_local_env():
+    """Load TMDb credentials from this project's .env when present."""
+    env_path = Path(__file__).resolve().with_name(".env")
+    if not env_path.is_file():
+        return
+
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+
+        key, separator, value = line.partition("=")
+        key = key.strip()
+        if not separator or key not in {"TMDB_BEARER_TOKEN", "TMDB_API_KEY"}:
+            continue
+
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+load_local_env()
+
+
 # ============================================================
 # PAGE CONFIG
 # ============================================================
@@ -1509,10 +1536,6 @@ def user_charts(
 
 st.markdown(
     """
-    <div class="topline">
-        Hybrid recommendation engine
-        <span class="version-badge">UI V3</span>
-    </div>
     <div class="brand">CineMatch</div>
     <div class="tagline">
         Sistema di raccomandazione cinematografico che combina
@@ -1524,12 +1547,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if tmdb_enabled():
-    st.caption(
-        "Poster e trama provengono da TMDb e servono solo alla visualizzazione: "
-        "non entrano nel calcolo dello score."
-    )
-else:
+if not tmdb_enabled():
+
     st.warning(
         "TMDb non configurato: il recommender funziona, ma poster e trama useranno placeholder."
     )
@@ -1539,10 +1558,10 @@ else:
 # HORIZONTAL CONTROLS — SIDEBAR REMOVED
 # ============================================================
 
-st.markdown(
-    "<div class='control-strip'>",
-    unsafe_allow_html=True,
-)
+# st.markdown(
+#     "<div class='control-strip'>",
+#     unsafe_allow_html=True,
+# )
 
 cc1, cc2, cc3 = st.columns(
     [1.35, 1, 1.15]
